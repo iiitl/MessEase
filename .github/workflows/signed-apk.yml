@@ -33,6 +33,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default list includes 'tools', which the SDK repository no longer has.
+          packages: 'platform-tools build-tools;34.0.0'
 
       - name: Create google-services.json and messease.json
         env:
