@@ -97,7 +97,9 @@ class SplashScreen : AppCompatActivity() {
 
                 startActivity(Intent(this, ErrorActivity::class.java))
                 finish()
-            } else if (isVersionGreater(version, versionName)&&!mess.getUpdateSkipped()) {
+            } else if (isVersionGreater(version, versionName) &&
+                isVersionGreater(version, mess.getSkippedVersion())
+            ) {
                 mess.log(version)
                 mess.log(versionName)
                 startActivity(Intent(this, UpdateActivity::class.java))
