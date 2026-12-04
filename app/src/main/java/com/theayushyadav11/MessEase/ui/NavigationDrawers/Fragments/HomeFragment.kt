@@ -44,6 +44,7 @@ import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Constants.Companion.getCurrentDate
 import com.theayushyadav11.MessEase.utils.Constants.Companion.getCurrentTimeInAmPm
+import com.theayushyadav11.MessEase.utils.MenuSync
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -511,17 +512,13 @@ class HomeFragment : Fragment(), DateAdapter.Listeners {
     private fun setMainMenu(onResult: () -> Unit) {
         firestoreReference.collection("MainMenu").document("menu")
             .addSnapshotListener { value, error ->
-                if (error != null) {
+                val menu = value?.toObject(Menu::class.java)
+                if (error != null || value == null || menu == null) {
                     onResult()
                     return@addSnapshotListener
                 }
-                val menu = (value?.toObject(Menu::class.java)!!)
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val menuDatabase = MenuDatabase.getDatabase(requireContext()).menuDao()
-                    val newMenu = Menu(
-                        id = 0, creator = menu.creator, menu = menu.menu
-                    )
-                    menuDatabase.addMenu(newMenu)
+                    MenuSync.save(requireContext(), menu, fromServer = !value.metadata.isFromCache)
                     withContext(Dispatchers.Main) {
                         onResult()
                     }

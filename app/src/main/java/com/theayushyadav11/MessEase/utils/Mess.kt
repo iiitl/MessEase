@@ -579,12 +579,17 @@ class Mess(context: Context) {
         }
     }
 
-    fun putUpdateSkipped(value: Boolean) {
-        save("isSkipped", value.toString())
+    /**
+     * Remembers the app version the user chose to skip, so the update screen
+     * is shown again only once a newer version is published.
+     */
+    fun putSkippedVersion(version: String) {
+        save("skippedVersion", version)
     }
 
-    fun getUpdateSkipped():Boolean {
-       return get("isSkipped","false").toBoolean()
+    /** The version saved by [putSkippedVersion], or "" if none was skipped. */
+    fun getSkippedVersion(): String {
+        return get("skippedVersion")
     }
 
     fun setMealEnabled(key: String, value: Boolean) {

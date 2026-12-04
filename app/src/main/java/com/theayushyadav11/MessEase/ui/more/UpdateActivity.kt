@@ -52,7 +52,7 @@ class UpdateActivity : AppCompatActivity() {
 
             if (mess.isLoggedIn()) {
                 startActivity(Intent(this, MainActivity::class.java))
-                mess.putUpdateSkipped(true)
+                mess.getUpdates { version, _ -> mess.putSkippedVersion(version) }
                 finish()
             } else {
                 startActivity(Intent(this, LoginAndSignUpActivity::class.java))
