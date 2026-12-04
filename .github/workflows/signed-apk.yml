@@ -1,0 +1,92 @@
+name: Build Signed APK (Developer Verification)
+
+# Builds a release APK signed with the repository keystore, with the Android developer
+# verification snippet in its assets, for Play Console's "Sign and upload an APK" step.
+# It runs on pushes to this branch only: nothing is bumped, committed or published, and
+# the snippet is written at build time, so app/src/main is never changed.
+
+on:
+  push:
+    branches: [ci/adi-verification-apk]
+
+env:
+  ADI_SNIPPET: D5WPXSIWUUV62AAAAAAAAAAAAA
+  # Upload key in KEYSTORE_FILE_BASE64; the build fails if the secret holds a different key.
+  EXPECTED_SHA256: 3A:71:6F:F4:88:B8:69:07:6C:29:90:56:51:37:FF:24:8D:7B:8B:9A:03:02:C1:59:16:12:11:20:F2:58:C7:6F
+
+jobs:
+  build:
+    name: Build & Sign APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java Jdk
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create google-services.json and messease.json
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          MESSEASE_JSON_BASE64: ${{ secrets.MESSEASE_JSON_BASE64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          mkdir -p app/src/main/res/raw
+          echo "$MESSEASE_JSON_BASE64" | base64 --decode > app/src/main/res/raw/messease.json
+
+      - name: Add Developer Verification Snippet
+        run: |
+          mkdir -p app/src/release/assets
+          printf '%s' "$ADI_SNIPPET" > app/src/release/assets/adi-registration.properties
+
+      - name: Build Unsigned Release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign APK
+        uses: r0adkll/sign-android-release@v1
+        id: sign_apk
+        env:
+          BUILD_TOOLS_VERSION: "34.0.0"
+        with:
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.KEYSTORE_FILE_BASE64 }}
+          alias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Check Signing Key and Snippet
+        env:
+          APK: ${{ steps.sign_apk.outputs.signedReleaseFile }}
+        run: |
+          set -e
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}' \
+            | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          echo "APK is signed with: $ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED_SHA256" ]; then
+            echo "::error::The APK is signed with $ACTUAL, expected $EXPECTED_SHA256."
+            exit 1
+          fi
+          if [ "$(unzip -p "$APK" assets/adi-registration.properties)" != "$ADI_SNIPPET" ]; then
+            echo "::error::assets/adi-registration.properties is missing from the APK or wrong."
+            exit 1
+          fi
+          cp "$APK" messease-signed.apk
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: messease-signed-apk
+          path: messease-signed.apk
+          retention-days: 7
