@@ -56,7 +56,8 @@ class MailSender(private val userEmail: String, private val userPassword: String
 
                 Transport.send(message)
                 Log.d("MailSender", "Email sent with attachment $attachmentName")
-            } catch (e: MessagingException) {
+            } catch (e: Exception) {
+                // An uncaught exception on this thread would kill the app.
                 Log.e("MailSender", "Could not send the email", e)
             }
         }

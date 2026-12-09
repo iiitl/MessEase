@@ -135,6 +135,10 @@ class UploadMenuAdapter(
                     return@addOnCompleteListener
                 }
                 firestoreReference.collection("MenuForApproval").document(aprMenu.key).delete()
+                // Menus sent by older app versions also have a PDF in Firebase Storage.
+                if (aprMenu.url.isNotBlank()) {
+                    fireBase.deletefile(aprMenu.url, onSuccess = {}, onFailure = {})
+                }
                 mess.pbDismiss()
                 mess.toast("Menu uploaded successfully")
                 sendMail(aprMenu.menu)

@@ -6,7 +6,9 @@ import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -14,6 +16,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.view.Menu
@@ -26,8 +30,10 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import androidx.navigation.ui.AppBarConfiguration
@@ -40,6 +46,7 @@ import com.google.android.material.navigation.NavigationView
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.auth.FirebaseAuth
 import com.theayushyadav11.MessEase.Models.User
+import com.theayushyadav11.MessEase.RoomDatabase.MenuDataBase.MenuDatabase
 import com.theayushyadav11.MessEase.databinding.ActivityMainBinding
 import com.theayushyadav11.MessEase.notifications.AlarmReceiver
 import com.theayushyadav11.MessEase.ui.MessCommittee.activities.MessCommitteeMain
@@ -49,17 +56,22 @@ import com.theayushyadav11.MessEase.ui.more.SettingsActivity
 import com.theayushyadav11.MessEase.ui.splash.fragments.LoginAndSignUpActivity
 import com.theayushyadav11.MessEase.utils.Constants.Companion.COORDINATOR
 import com.theayushyadav11.MessEase.utils.Constants.Companion.DEVELOPER
-import com.theayushyadav11.MessEase.utils.Constants.Companion.MAIN_MENU
 import com.theayushyadav11.MessEase.utils.Constants.Companion.MENU_ALERTS_CHANNEL_DESCRIPTION
 import com.theayushyadav11.MessEase.utils.Constants.Companion.MENU_ALERTS_CHANNEL_NAME
 import com.theayushyadav11.MessEase.utils.Constants.Companion.TAG
 import com.theayushyadav11.MessEase.utils.Constants.Companion.TOKEN
-import com.theayushyadav11.MessEase.utils.Constants.Companion.URL
 import com.theayushyadav11.MessEase.utils.Constants.Companion.USERS
 import com.theayushyadav11.MessEase.utils.Constants.Companion.auth
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
+import com.theayushyadav11.MessEase.utils.MenuPdf
 import com.theayushyadav11.MessEase.utils.Mess
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
@@ -247,19 +259,71 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Builds the PDF of the menu saved on the phone, which Home keeps in step with the published
+     * one, and saves it to Downloads. Menus are no longer kept as PDFs in Firebase Storage.
+     */
     private fun downloadMenu() {
-        firestoreReference.collection(MAIN_MENU).document(URL).get()
-            .addOnSuccessListener { value ->
-                val url = value?.get(URL).toString()
-                if (url.isNotEmpty()) {
-                    mess.downloadFile(url)
-                } else {
-                    mess.toast("Menu URL not found")
+        lifecycleScope.launch {
+            val menu = withContext(Dispatchers.IO) {
+                try {
+                    MenuDatabase.getDatabase(this@MainActivity).menuDao().getMenu()
+                        .takeIf { it.menu.isNotEmpty() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null // No menu saved yet.
                 }
-            }.addOnFailureListener { error ->
-                mess.toast("Failed to download menu: ${error.message}")
-                mess.log("Download menu error: ${error.message}")
             }
+            if (menu == null) {
+                mess.toast("The menu hasn't loaded yet. Try again in a moment.")
+                return@launch
+            }
+            val uri = try {
+                val pdf = MenuPdf.render(this@MainActivity, menu)
+                withContext(Dispatchers.IO) {
+                    savePdfToDownloads(pdf, getString(R.string.title_mess_menu))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mess.log("Could not save the menu PDF: ${e.message}")
+                null
+            }
+            if (uri == null) {
+                mess.toast("Could not save the menu")
+                return@launch
+            }
+            mess.toast("Menu saved to Downloads")
+            val view = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/pdf")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                startActivity(view)
+            } catch (e: ActivityNotFoundException) {
+                // No PDF viewer; the file is still in Downloads.
+            }
+        }
+    }
+
+    /** Writes [pdf] to Downloads as [name] and returns a uri a PDF viewer can open. */
+    private fun savePdfToDownloads(pdf: ByteArray, name: String): Uri {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Downloads refused the file")
+            contentResolver.openOutputStream(uri)?.use { it.write(pdf) }
+                ?: throw IOException("Could not write $uri")
+            return uri
+        }
+        // Android 9 and older: the app's own Downloads folder needs no storage permission.
+        val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name)
+        file.writeBytes(pdf)
+        return FileProvider.getUriForFile(this, "$packageName.provider", file)
     }
 
     private fun setUpNav() {
