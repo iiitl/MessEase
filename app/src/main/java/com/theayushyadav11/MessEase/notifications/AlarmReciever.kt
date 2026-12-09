@@ -10,9 +10,9 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.RoomDatabase.MenuDataBase.MenuDatabase
+import com.theayushyadav11.MessEase.ui.splash.SplashScreen
 import com.theayushyadav11.MessEase.utils.MenuSync
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,8 @@ class AlarmReceiver : BroadcastReceiver() {
             val title = "Reminder for $mealType"
             val message = "Today's $mealType is\n$mealFood\nTiming: $mealTime"
 
-            val targetIntent = Intent(context, MainActivity::class.java).apply {
+            // Open through the splash screen, which runs the update checks.
+            val targetIntent = Intent(context, SplashScreen::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
 

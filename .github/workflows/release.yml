@@ -49,6 +49,16 @@ jobs:
       pull-requests: write # The branch only takes pull requests, so the bump goes in through one
 
     steps:
+      # Play counts a release's in-app update priority for every user who updates past it, on
+      # any track, and it can't be changed later. A required update (4 or 5) on a test track
+      # would force production users through the update screen at the next production release.
+      - name: Check Inputs
+        run: |
+          if [ "${{ inputs.update_priority }}" -ge 4 ] && [ "${{ inputs.track }}" != "production" ]; then
+            echo "::error::In-app update priority ${{ inputs.update_priority }} is only allowed on the production track."
+            exit 1
+          fi
+
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
@@ -94,7 +104,7 @@ jobs:
           echo "NEW_VERSION=$NEW_VERSION_NAME" >> $GITHUB_ENV
           
           # Replace versions in build.gradle.kts. They are committed and tagged once the
-          # build is signed, so a failed run leaves no version behind.
+          # build is signed, so a failed build or signing leaves no version behind.
           sed -i "s/versionName\s*=\s*\".*\"/versionName = \"$NEW_VERSION_NAME\"/g" $GRADLE_FILE
           sed -i "s/versionCode\s*=\s*[0-9]\+/versionCode = $NEW_VERSION_CODE/g" $GRADLE_FILE
 
