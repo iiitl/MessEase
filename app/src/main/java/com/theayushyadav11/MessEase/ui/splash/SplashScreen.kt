@@ -9,9 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
 import com.theayushyadav11.MessEase.MainActivity
-import com.theayushyadav11.MessEase.Models.Menu
 import com.theayushyadav11.MessEase.R
-import com.theayushyadav11.MessEase.RoomDatabase.MenuDataBase.MenuDatabase
 import com.theayushyadav11.MessEase.ui.more.ErrorActivity
 import com.theayushyadav11.MessEase.ui.more.UpdateActivity
 import com.theayushyadav11.MessEase.ui.splash.fragments.LoginAndSignUpActivity
@@ -20,6 +18,7 @@ import com.theayushyadav11.MessEase.utils.Constants.Companion.MENU
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Constants.Companion.isVersionGreater
+import com.theayushyadav11.MessEase.utils.MenuSync
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -98,7 +97,9 @@ class SplashScreen : AppCompatActivity() {
 
                 startActivity(Intent(this, ErrorActivity::class.java))
                 finish()
-            } else if (isVersionGreater(version, versionName)&&!mess.getUpdateSkipped()) {
+            } else if (isVersionGreater(version, versionName) &&
+                isVersionGreater(version, mess.getSkippedVersion())
+            ) {
                 mess.log(version)
                 mess.log(versionName)
                 startActivity(Intent(this, UpdateActivity::class.java))
@@ -126,26 +127,13 @@ class SplashScreen : AppCompatActivity() {
     }
 
     private fun setMainMenu(onResult: () -> Unit) {
-        firestoreReference.collection("MainMenu").document("menu")
-            .addSnapshotListener { value, error ->
-                if (error != null) {
-                    onResult()
-                    return@addSnapshotListener
-                }
-                val menu = (value?.toObject(Menu::class.java)!!)
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val menuDatabase = MenuDatabase.getDatabase(this@SplashScreen).menuDao()
-                    val newMenu = Menu(
-                        id = 0, creator = menu.creator, menu = menu.menu
-                    )
-                    menuDatabase.addMenu(newMenu)
-                    withContext(Dispatchers.Main) {
-                        onResult()
-                    }
-
-                }
+        lifecycleScope.launch {
+            // First launch only. Home keeps listening for the menu, so don't hold the splash long.
+            withContext(Dispatchers.IO) {
+                MenuSync.refreshIfStale(this@SplashScreen, timeoutMs = 3_000L)
             }
-
+            onResult()
+        }
     }
 
     fun runScripts() {

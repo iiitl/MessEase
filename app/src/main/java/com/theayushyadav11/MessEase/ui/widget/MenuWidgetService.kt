@@ -29,7 +29,9 @@ class MenuRemoteViewsFactory(private val context: Context) : RemoteViewsService.
         val day = calendar.get(Calendar.DAY_OF_WEEK)
         runBlocking {
             val menuDao = MenuDatabase.getDatabase(context).menuDao()
-            particulars = menuDao.getMenu().menu[day].particulars
+            // Empty until the app has saved a menu, e.g. a widget placed before the first sync.
+            particulars = runCatching { menuDao.getMenu().menu[day].particulars }
+                .getOrDefault(emptyList())
         }
     }
 

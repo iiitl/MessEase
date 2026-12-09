@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.RoomDatabase.MenuDataBase.MenuDatabase
+import com.theayushyadav11.MessEase.utils.MenuSync
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -27,8 +28,15 @@ class AlarmReceiver : BroadcastReceiver() {
         val index = intent.getIntExtra("type", 0)
         val mess = Mess(context)
 
+        val pendingResult = goAsync()
         MainScope().launch(Dispatchers.IO) {
-            showNotification(context, index, mess)
+            try {
+                // The saved menu is otherwise refreshed only when the Home screen is opened.
+                MenuSync.refreshIfStale(context, maxAgeMs = MenuSync.REMINDER_MAX_AGE_MS)
+                showNotification(context, index, mess)
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 

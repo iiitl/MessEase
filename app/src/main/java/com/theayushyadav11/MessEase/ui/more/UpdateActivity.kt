@@ -13,7 +13,6 @@ import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.databinding.ActivityUpdateBinding
 import com.theayushyadav11.MessEase.ui.splash.fragments.LoginAndSignUpActivity
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
-import com.theayushyadav11.MessEase.utils.Constants.Companion.isVersionGreater
 import com.theayushyadav11.MessEase.utils.Mess
 
 class UpdateActivity : AppCompatActivity() {
@@ -32,32 +31,25 @@ class UpdateActivity : AppCompatActivity() {
         }
 
         binding.btnUpdate.setOnClickListener {
-            fireBase.getUpdates { version, url ->
-                val finalUrl = if (isVersionGreater(version, "1.2")) {
-                    "https://play.google.com/store/apps/details?id=com.theayushyadav11.MessEase"
-                } else {
-                    url
-                }
-                
-                if (finalUrl != "") {
-                    val intent = Intent(Intent.ACTION_VIEW)
-                    intent.data = Uri.parse(finalUrl)
-                    startActivity(intent)
-                }
-
+            // The url in Firestore's Update/update decides where the update comes from: an APK
+            // on GitHub or the Play Store. Play can only update installs signed with its key.
+            fireBase.getUpdates { _, url ->
+                val target = url.ifBlank { PLAY_STORE_URL }
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
             }
         }
 
         binding.btnSkip.setOnClickListener {
-
-            if (mess.isLoggedIn()) {
-                startActivity(Intent(this, MainActivity::class.java))
-                mess.putUpdateSkipped(true)
-                finish()
-            } else {
-                startActivity(Intent(this, LoginAndSignUpActivity::class.java))
-                finish()
-            }
+            mess.getUpdates { version, _ -> mess.putSkippedVersion(version) }
+            val next = if (mess.isLoggedIn()) MainActivity::class.java
+            else LoginAndSignUpActivity::class.java
+            startActivity(Intent(this, next))
+            finish()
         }
+    }
+
+    private companion object {
+        const val PLAY_STORE_URL =
+            "https://play.google.com/store/apps/details?id=com.theayushyadav11.MessEase"
     }
 }

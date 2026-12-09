@@ -3,11 +3,17 @@ package com.theayushyadav11.MessEase.ui.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.widget.RemoteViews
 import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
+import com.theayushyadav11.MessEase.utils.MenuSync
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MenuWidget : AppWidgetProvider() {
 
@@ -27,6 +33,34 @@ class MenuWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widgetContainer, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
+        // onUpdate runs every updatePeriodMillis, so use it to pick up a newly published menu.
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                MenuSync.refreshIfStale(context)
+                // Even when nothing was fetched, re-read the saved menu in case the day has changed.
+                refresh(context)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    companion object {
+        /** Makes every placed widget re-read the menu saved on the device. */
+        fun refresh(context: Context) {
+            try {
+                // Null on devices without app widget support.
+                val manager: AppWidgetManager = AppWidgetManager.getInstance(context) ?: return
+                val ids = manager.getAppWidgetIds(ComponentName(context, MenuWidget::class.java))
+                if (ids.isNotEmpty()) {
+                    manager.notifyAppWidgetViewDataChanged(ids, R.id.menuListView)
+                }
+            } catch (e: Exception) {
+                Log.w("MenuWidget", "Could not refresh the widget", e)
+            }
         }
     }
 }
