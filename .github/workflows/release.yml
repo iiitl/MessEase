@@ -22,6 +22,11 @@ on:
         - alpha
         - beta
         - production
+      github_release:
+        description: 'Also publish the APK as a GitHub Release (off: releases go to Play only)'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   release:
@@ -106,14 +111,19 @@ jobs:
           set -e
           chmod +x ./gradlew
           
-          # Build unsigned APK and App Bundle
-          ./gradlew assembleRelease bundleRelease
+          # Build the unsigned App Bundle, and the APK too when it is published on GitHub
+          if [ "${{ inputs.github_release }}" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease
+          else
+            ./gradlew bundleRelease
+          fi
 
       # Signed with the old key and the upload key (key rotation), so that installs of v1.2 and
       # older as well as v1.4.x can update in place on Android 9 and newer. On Android 7 and 8
       # only v1.2 installs can. See .github/scripts/sign-apk-with-rotation.sh.
       - name: Sign APK
         id: sign_apk
+        if: inputs.github_release
         env:
           LEGACY_KEYSTORE_BASE64: ${{ secrets.LEGACY_KEYSTORE_BASE64 }}
           KEYSTORE_FILE_BASE64: ${{ secrets.KEYSTORE_FILE_BASE64 }}
@@ -153,6 +163,7 @@ jobs:
 
       - name: Extract Release Notes
         id: changelog
+        if: inputs.github_release
         run: |
           set -e
           PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match="v*" HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)
@@ -160,6 +171,7 @@ jobs:
           echo -e "Changes in this release:\n\n$COMMITS" > release_notes.md
 
       - name: Create GitHub Release
+        if: inputs.github_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.NEW_VERSION }}
