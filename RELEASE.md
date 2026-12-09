@@ -26,7 +26,7 @@ Releases are built, signed and uploaded by the **Create Android Release (APK & A
    | :--- | :--- |
    | **Version bump type** | `patch` for fixes, `minor` for features, `major` for big changes. The `versionCode` always goes up by 1. |
    | **Play Store Track** | `internal`, `alpha` (closed testing), `beta` (open testing) or `production`. See [Tracks](#tracks). |
-   | **In-app update priority** | `0` (default) to `5`. `4` or `5` makes the release a required update for Play installs of v1.4.12 and newer (see [Required Play updates](#2-required-play-updates-v1412-and-newer)). It can only be set here: the Play Console has no field for it. **Use `4` or `5` only on `production`** (see the warning under Required Play updates). |
+   | **In-app update priority** | `0` (default) to `5`. `4` or `5` makes the release a required update for Play installs of v1.4.12 and newer (see [Required Play updates](#2-required-play-updates-v1412-and-newer)). It can only be set here: the Play Console has no field for it. **`4` and `5` are only allowed on `production`**: the workflow refuses them on other tracks (see the warning under Required Play updates). |
    | **Also publish the APK as a GitHub Release** | Leave it off. Releases go to Play only. Tick it only if an APK on GitHub is really needed. |
 
 3. Click **Run workflow**. A run takes about 5 to 10 minutes.
@@ -116,7 +116,7 @@ How they fit together:
   - On Android 13 and newer, Play signs with `3A:71` plus a proof that `59:F6` rotated to it (APK Signature Scheme v3.1).
   - On Android 12 and older, Play still signs with `59:F6` alone.
 - **Play only updates installs that came from Play.** It offers an update only if the installed app's signing history starts with `59:F6`. Every GitHub APK starts with `1E:15` or `3A:71`, so Play shows those installs **Uninstall** but no **Update**.
-- **The GitHub v1.4.10 APK is the bridge.** It is signed with rotation `1E:15 → 3A:71`, so it installs over v1.2 as well as over v1.4.x. The `v1.4.10` GitHub Release must stay.
+- **Moving a GitHub install onto Play means uninstalling it and installing from Play** (see [Common tasks](#-common-tasks)). The GitHub v1.4.10 APK, signed with rotation `1E:15 → 3A:71`, is the only APK that installs over every older version. Keep its GitHub Release for anyone who has to move without uninstalling.
 - **`3A:71` is now both the upload key and the app signing key.** If it leaks, someone can sign APKs that install over MessEase. Keep it only in the GitHub secret and an offline backup.
 - **Firebase must know every key.** In the Firebase project `messease-b3b3f`, the Android app `com.theayushyadav11.MessEase` lists the SHA-1 and SHA-256 of all three keys under **Project settings → Your apps**. Google Sign-In fails for installs whose key isn't listed. The project also has a second, unused Android app called MessEase. Make sure you edit the one with this package name.
 
@@ -134,9 +134,9 @@ Installs from Play update in the background on Play's schedule, like any other a
 
 At launch, the splash screen asks Play whether there is an update. If it was released with an **In-app update priority** of `4` or `5`, Play's full-screen update opens. If the user cancels it, the app closes. If Play fails or doesn't answer within 3 seconds, the app opens normally.
 
-This only works for installs from Play, because Play doesn't answer for GitHub installs. Play can take a while to offer a new release to a phone. To test it, clear the Play Store's cache, then open the app.
+This only works for installs from Play, because Play doesn't answer for GitHub installs. Opening the app from the home-screen widget, a meal reminder or a notification also goes through the splash screen, so the check always runs. Play can take a while to offer a new release to a phone. To test it, clear the Play Store's cache, then open the app.
 
-> **Warning:** a priority can't be changed after upload, and Play counts every version between the installed one and the latest, whatever track it was on. So a priority-5 build on `internal` would force every production user through the update screen at the next production release, even one uploaded at `0`. Test this flow with `FakeAppUpdateManager` (see `PlayUpdatesTest`), not with a real upload.
+> **Warning:** a priority can't be changed after upload, and Play counts every version between the installed one and the latest, whatever track it was on. So a priority-5 build on `internal` would force every production user through the update screen at the next production release, even one uploaded at `0`. This is why the workflow refuses `4` and `5` on other tracks. Test this flow with `FakeAppUpdateManager` (see `PlayUpdatesTest`), not with a real upload.
 
 The code is in `utils/PlayUpdates.kt` and `ui/splash/SplashScreen.kt`.
 
@@ -147,7 +147,7 @@ Every version reads the Firestore document `Update/update` at launch. If it deci
 | Field | Meaning | Current value |
 | :--- | :--- | :--- |
 | `version` | The version users should be on. | `1.4.10` |
-| `url` | Where v1.2, v1.4.0, v1.4.6 and v1.4.7 send users. It must stay on the **v1.4.10 GitHub APK** (`https://github.com/iiitl/MessEase/releases/download/v1.4.10/app-release-unsigned-signed.apk`, or an identical copy). It is the only APK that installs over v1.2. | A CDN copy of the v1.4.10 APK |
+| `url` | Where v1.2, v1.4.0, v1.4.6 and v1.4.7 send users. | The Play Store page |
 | `storeUrl` | Optional. Where v1.4.10 and newer send users. If empty, they go to the app's Play Store page. | Not set |
 
 What each installed version does with it:
@@ -161,14 +161,16 @@ What each installed version does with it:
 
 Rules for editing the document:
 
-- **Never delete `version` or `url`.** If either is missing, every version (v1.4.12 included) opens an error screen that only offers Exit.
+- **Never delete `version` or `url`.** If `version` is missing, every version opens an error screen that only offers Exit. Versions up to v1.4.13 do the same when `url` is missing.
 - **Raise `version` only after that version is approved and live in production.** Versions 1.4.1 and 1.4.8 have no Skip and open the Play Store. If Play doesn't have the version yet, their users are stuck on the update screen.
-- **Never point `url` anywhere but the v1.4.10 rotation-signed APK.** Older versions open it whenever `version` changes.
-- **A GitHub install can't update from the Play Store page.** To move GitHub v1.4.10 and newer onto Play, set `storeUrl` to a Play-signed APK (see [Common tasks](#-common-tasks)).
+- **Keep `url` on the Play Store page and leave `storeUrl` empty,** so every update button opens Play. Older versions open `url` whenever `version` changes.
+- **A GitHub install only sees Uninstall on the Play Store page.** Its users uninstall and install from Play once (see [Common tasks](#-common-tasks)). After that, Play updates them.
 
 ### Which APK installs over which
 
-| Installed from | Updated by Play? | To move it onto Play, install |
+Users are asked to uninstall and install from Play. The table below explains why, and how to move without uninstalling if someone needs to.
+
+| Installed from | Updated by Play? | To move it onto Play without uninstalling, install |
 | :--- | :--- | :--- |
 | Google Play, any version | Yes | Nothing needed |
 | A Play-signed APK (from App bundle explorer) | Yes | Nothing needed |
@@ -186,12 +188,13 @@ Each step installs over the app and keeps its data, with no uninstall. A Play-si
 
 **Ship an urgent fix.** Run the workflow to `production` with priority `4` or `5`, so Play installs of v1.4.12 and newer must update. Once it is approved, raise `version` to it so older versions show the update screen too.
 
-**Move GitHub installs onto Play.** After a production release is live:
+**Move users onto Play.** Ask everyone, whatever version they have, to do this once:
 
-1. In **App bundle explorer**, pick that version, open **Downloads** and download the **Signed, universal APK**.
-2. Host it somewhere users can download it, such as the CDN.
-3. Set `storeUrl` to its link and raise `version` to that release. GitHub v1.4.10 and newer then install it from their update screen. After that, Play updates them.
-4. GitHub v1.4.8 and v1.4.9 open the Play Store regardless of `storeUrl`. Share the APK link with those users directly.
+1. Open the Play Store page (<https://play.google.com/store/apps/details?id=com.theayushyadav11.MessEase>).
+2. Tap **Uninstall**, then **Install**. If Play shows **Update** instead, the install is already from Play and updating is enough.
+3. Open MessEase and log in again. Uninstalling only clears what the app kept on the phone. Everything else is on the server.
+
+To move someone without uninstalling, give them the **Signed, universal APK** from **App bundle explorer → Downloads** (see [Which APK installs over which](#which-apk-installs-over-which)).
 
 **Try a build on a phone.** Run the workflow to `internal` with priority `0` and install the build from Play as a tester. Don't sideload a CI build if you want Play updates on that phone afterwards: only Play-signed APKs keep getting them.
 
@@ -201,7 +204,7 @@ Each step installs over the app and keeps its data, with no uninstall. A Play-si
 
 | Problem | Cause and fix |
 | :--- | :--- |
-| Play shows **Uninstall** / **Open** but no **Update**, or says the app wasn't installed from Google Play | The install isn't Play-signed. Install the Play-signed APK over it (see [Which APK installs over which](#which-apk-installs-over-which)). |
+| Play shows **Uninstall** / **Open** but no **Update**, or says the app wasn't installed from Google Play | The install isn't from Play. Tap **Uninstall**, then **Install**, and log in again. |
 | "App not installed" or "package conflicts with an existing package" (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) | The APK's key isn't in the installed app's signing history. For example, v1.2 can't take a Play-signed APK directly: install the GitHub v1.4.10 APK first. |
 | Upload fails with "Release in track targeting no countries" | Add countries under **Production → Countries / regions**, then run again. |
 | The workflow fails at **Commit and Tag Version** | See [When a run fails](#when-a-run-fails). |
