@@ -22,6 +22,18 @@ on:
         - alpha
         - beta
         - production
+      update_priority:
+        description: 'In-app update priority on Play (0 = default, 5 = most urgent)'
+        required: true
+        default: '0'
+        type: choice
+        options:
+        - '0'
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
       github_release:
         description: 'Also publish the APK as a GitHub Release (off: releases go to Play only)'
         required: true
@@ -190,4 +202,5 @@ jobs:
           packageName: com.theayushyadav11.MessEase
           releaseFiles: ${{ steps.sign_aab.outputs.signedReleaseFile }}
           track: ${{ github.event.inputs.track }}
+          inAppUpdatePriority: ${{ inputs.update_priority }}
           status: completed
