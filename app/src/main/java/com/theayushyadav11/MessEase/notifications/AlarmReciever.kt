@@ -32,7 +32,7 @@ class AlarmReceiver : BroadcastReceiver() {
         MainScope().launch(Dispatchers.IO) {
             try {
                 // The saved menu is otherwise refreshed only when the Home screen is opened.
-                MenuSync.refreshIfStale(context)
+                MenuSync.refreshIfStale(context, maxAgeMs = MenuSync.REMINDER_MAX_AGE_MS)
                 showNotification(context, index, mess)
             } finally {
                 pendingResult.finish()

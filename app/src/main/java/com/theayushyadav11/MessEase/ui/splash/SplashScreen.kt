@@ -128,8 +128,9 @@ class SplashScreen : AppCompatActivity() {
 
     private fun setMainMenu(onResult: () -> Unit) {
         lifecycleScope.launch {
+            // First launch only. Home keeps listening for the menu, so don't hold the splash long.
             withContext(Dispatchers.IO) {
-                MenuSync.refreshIfStale(this@SplashScreen)
+                MenuSync.refreshIfStale(this@SplashScreen, timeoutMs = 3_000L)
             }
             onResult()
         }

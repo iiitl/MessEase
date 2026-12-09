@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.widget.RemoteViews
 import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
@@ -50,10 +51,15 @@ class MenuWidget : AppWidgetProvider() {
     companion object {
         /** Makes every placed widget re-read the menu saved on the device. */
         fun refresh(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, MenuWidget::class.java))
-            if (ids.isNotEmpty()) {
-                manager.notifyAppWidgetViewDataChanged(ids, R.id.menuListView)
+            try {
+                // Null on devices without app widget support.
+                val manager: AppWidgetManager = AppWidgetManager.getInstance(context) ?: return
+                val ids = manager.getAppWidgetIds(ComponentName(context, MenuWidget::class.java))
+                if (ids.isNotEmpty()) {
+                    manager.notifyAppWidgetViewDataChanged(ids, R.id.menuListView)
+                }
+            } catch (e: Exception) {
+                Log.w("MenuWidget", "Could not refresh the widget", e)
             }
         }
     }
