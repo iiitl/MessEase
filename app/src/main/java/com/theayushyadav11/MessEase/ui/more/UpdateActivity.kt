@@ -1,5 +1,6 @@
 package com.theayushyadav11.MessEase.ui.more
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -12,7 +13,7 @@ import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.databinding.ActivityUpdateBinding
 import com.theayushyadav11.MessEase.ui.splash.fragments.LoginAndSignUpActivity
-import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
+import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Mess
 
 class UpdateActivity : AppCompatActivity() {
@@ -31,12 +32,19 @@ class UpdateActivity : AppCompatActivity() {
         }
 
         binding.btnUpdate.setOnClickListener {
-            // The url in Firestore's Update/update decides where the update comes from: an APK
-            // on GitHub or the Play Store. Play can only update installs signed with its key.
-            fireBase.getUpdates { _, url ->
-                val target = url.ifBlank { PLAY_STORE_URL }
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
-            }
+            // Versions before 1.4.10 open `url` from Update/update, which stays on the GitHub APK:
+            // only that APK can update installs signed with the old key. This version is signed
+            // with the key Play uses, so it updates from the Play Store, or from `storeUrl` if set.
+            firestoreReference.collection("Update").document("update").get()
+                .addOnCompleteListener { task ->
+                    val storeUrl = if (task.isSuccessful) task.result?.getString(STORE_URL) else null
+                    val target = storeUrl?.takeIf { it.isNotBlank() } ?: PLAY_STORE_URL
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                    } catch (e: ActivityNotFoundException) {
+                        mess.toast("No app can open $target")
+                    }
+                }
         }
 
         binding.btnSkip.setOnClickListener {
@@ -49,6 +57,7 @@ class UpdateActivity : AppCompatActivity() {
     }
 
     private companion object {
+        const val STORE_URL = "storeUrl"
         const val PLAY_STORE_URL =
             "https://play.google.com/store/apps/details?id=com.theayushyadav11.MessEase"
     }

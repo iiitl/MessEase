@@ -41,3 +41,15 @@ Follow these steps to ship a new version:
 6. Click **Run workflow**.
 
 The workflow typically takes 3-10 minutes. Once you see a completely green checkmark, your latest code is securely released!
+
+---
+
+## 📲 Forcing an Update
+
+At launch the app reads the Firestore document `Update/update`:
+
+| Field | Meaning |
+| :--- | :--- |
+| `version` | The latest version. Older installs show the update screen. Raise it only once that version is live everywhere the links below point to. |
+| `url` | Where versions before 1.4.10 send users. Keep it on the latest GitHub APK: installs of v1.2 and older are signed with the old key, and only that APK (signed with key rotation) can update them. |
+| `storeUrl` | Optional. Where v1.4.10 and newer send users. Defaults to the app's Play Store page. |
