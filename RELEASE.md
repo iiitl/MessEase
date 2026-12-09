@@ -26,7 +26,7 @@ Releases are built, signed and uploaded by the **Create Android Release (APK & A
    | :--- | :--- |
    | **Version bump type** | `patch` for fixes, `minor` for features, `major` for big changes. The `versionCode` always goes up by 1. |
    | **Play Store Track** | `internal`, `alpha` (closed testing), `beta` (open testing) or `production`. See [Tracks](#tracks). |
-   | **In-app update priority** | `0` (default) to `5`. `4` or `5` makes the release a required update for Play installs of v1.4.12 and newer (see [Required Play updates](#2-required-play-updates-v1412-and-newer)). It can only be set here: the Play Console has no field for it. |
+   | **In-app update priority** | `0` (default) to `5`. `4` or `5` makes the release a required update for Play installs of v1.4.12 and newer (see [Required Play updates](#2-required-play-updates-v1412-and-newer)). It can only be set here: the Play Console has no field for it. **Use `4` or `5` only on `production`** (see the warning under Required Play updates). |
    | **Also publish the APK as a GitHub Release** | Leave it off. Releases go to Play only. Tick it only if an APK on GitHub is really needed. |
 
 3. Click **Run workflow**. A run takes about 5 to 10 minutes.
@@ -136,6 +136,8 @@ At launch, the splash screen asks Play whether there is an update. If it was rel
 
 This only works for installs from Play, because Play doesn't answer for GitHub installs. Play can take a while to offer a new release to a phone. To test it, clear the Play Store's cache, then open the app.
 
+> **Warning:** a priority can't be changed after upload, and Play counts every version between the installed one and the latest, whatever track it was on. So a priority-5 build on `internal` would force every production user through the update screen at the next production release, even one uploaded at `0`. Test this flow with `FakeAppUpdateManager` (see `PlayUpdatesTest`), not with a real upload.
+
 The code is in `utils/PlayUpdates.kt` and `ui/splash/SplashScreen.kt`.
 
 ### 3. The update screen (Firestore `Update/update`)
@@ -159,6 +161,7 @@ What each installed version does with it:
 
 Rules for editing the document:
 
+- **Never delete `version` or `url`.** If either is missing, every version (v1.4.12 included) opens an error screen that only offers Exit.
 - **Raise `version` only after that version is approved and live in production.** Versions 1.4.1 and 1.4.8 have no Skip and open the Play Store. If Play doesn't have the version yet, their users are stuck on the update screen.
 - **Never point `url` anywhere but the v1.4.10 rotation-signed APK.** Older versions open it whenever `version` changes.
 - **A GitHub install can't update from the Play Store page.** To move GitHub v1.4.10 and newer onto Play, set `storeUrl` to a Play-signed APK (see [Common tasks](#-common-tasks)).
@@ -190,7 +193,7 @@ Each step installs over the app and keeps its data, with no uninstall. A Play-si
 3. Set `storeUrl` to its link and raise `version` to that release. GitHub v1.4.10 and newer then install it from their update screen. After that, Play updates them.
 4. GitHub v1.4.8 and v1.4.9 open the Play Store regardless of `storeUrl`. Share the APK link with those users directly.
 
-**Try a build on a phone.** Run the workflow to `internal` and install the build from Play as a tester. Don't sideload a CI build if you want Play updates on that phone afterwards: only Play-signed APKs keep getting them.
+**Try a build on a phone.** Run the workflow to `internal` with priority `0` and install the build from Play as a tester. Don't sideload a CI build if you want Play updates on that phone afterwards: only Play-signed APKs keep getting them.
 
 ---
 
