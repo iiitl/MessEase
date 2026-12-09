@@ -38,7 +38,7 @@ Follow these steps to ship a new version:
 3. On the right side of the screen, click the **Run workflow** dropdown button.
 4. Choose the specific **Version bump type** (e.g. `minor` if introducing a new feature, `patch` for a bugfix).
 5. Choose your target **Play Store Track** (Internal, Alpha, Beta, or Production).
-6. Choose the **In-app update priority**, from `0` (default) to `5` (most urgent). Play keeps it with the release, and an app using the Play In-App Updates library reads it to decide how hard to push the update. The Play Console has no field for it, so it can only be set here.
+6. Choose the **In-app update priority**, from `0` (default) to `5` (most urgent). `4` or `5` makes the release a required update: Play installs of v1.4.12 and newer show Play's full-screen update when they open and close if it is cancelled (see *Forcing an Update*). The Play Console has no field for it, so it can only be set here.
 7. Leave **Also publish the APK as a GitHub Release** unticked unless an APK on GitHub is needed.
 8. Click **Run workflow**.
 
@@ -55,3 +55,5 @@ At launch the app reads the Firestore document `Update/update`:
 | `version` | The latest version. Older installs show the update screen. Raise it only once that version is live everywhere the links below point to. |
 | `url` | Where versions before 1.4.10 send users. Keep it on the `v1.4.10` GitHub APK (`https://github.com/iiitl/MessEase/releases/download/v1.4.10/app-release-unsigned-signed.apk`): installs of v1.2 and older are signed with the old key, and only that APK (signed with key rotation) can update them. From 1.4.10 they update through Play. |
 | `storeUrl` | Optional. Where v1.4.10 and newer send users. Defaults to the app's Play Store page. |
+
+Play installs of v1.4.12 and newer are also updated through Play's In-App Updates: a release published with an **In-app update priority** of `4` or `5` shows Play's full-screen update at launch, and the app closes if it is cancelled. Lower priorities leave it to Play's auto-update and the document above. Play only offers this to installs it made, so GitHub APKs still depend on `Update/update`.
