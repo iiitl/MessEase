@@ -95,6 +95,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default list includes 'tools', which the SDK repository no longer has.
+          packages: 'platform-tools build-tools;34.0.0'
 
       - name: Create google-services.json and messease.json
         env:
@@ -113,17 +116,24 @@ jobs:
           # Build unsigned APK and App Bundle
           ./gradlew assembleRelease bundleRelease
 
+      # Signed with the old key and the upload key (key rotation), so that installs of v1.2 and
+      # older as well as v1.4.x can update in place. See .github/scripts/sign-apk-with-rotation.sh.
       - name: Sign APK
-        uses: r0adkll/sign-android-release@v1
         id: sign_apk
         env:
-          BUILD_TOOLS_VERSION: "34.0.0"
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.KEYSTORE_FILE_BASE64 }}
-          alias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+          LEGACY_KEYSTORE_BASE64: ${{ secrets.LEGACY_KEYSTORE_BASE64 }}
+          KEYSTORE_FILE_BASE64: ${{ secrets.KEYSTORE_FILE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          OLD_KEY_SHA256: 1E:15:BE:23:55:25:CA:D3:E6:25:DE:33:8F:CD:BC:DC:40:ED:B2:9A:F8:CA:F0:52:11:C0:F8:A3:35:87:42:DA
+          NEW_KEY_SHA256: 3A:71:6F:F4:88:B8:69:07:6C:29:90:56:51:37:FF:24:8D:7B:8B:9A:03:02:C1:59:16:12:11:20:F2:58:C7:6F
+        run: |
+          set -e
+          APK=app/build/outputs/apk/release/app-release-unsigned-signed.apk
+          bash .github/scripts/sign-apk-with-rotation.sh "$ANDROID_HOME/build-tools/34.0.0" \
+            app/build/outputs/apk/release/app-release-unsigned.apk "$APK"
+          echo "signedReleaseFile=$APK" >> "$GITHUB_OUTPUT"
 
       - name: Sign AAB
         uses: r0adkll/sign-android-release@v1

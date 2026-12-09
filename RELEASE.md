@@ -9,7 +9,7 @@ When you manually trigger the **Create Android Release (APK & AAB)** workflow fr
 1. **Auto-Versioning**: Parses `app/build.gradle.kts` and dynamically bumps the `versionName` (Patch, Minor, or Major based on your input), whilst incrementing the `versionCode` by 1.
 2. **Commit and Tag**: The modified gradle files are committed via a `github-actions[bot]` user and tagged with the new release version.
 3. **Build Step**: An unsigned `.apk` (useful for quick side-loading installs) and an unsigned Android App Bundle `.aab` (required by Play Store) are compiled.
-4. **App Signing**: Takes those unsigned builds, downloads your encrypted Keystore (provided as a base64 GitHub Secret), and effectively signs your app through the `r0adkll/sign-android-release` action.
+4. **App Signing**: Takes those unsigned builds and signs them with the keystores provided as base64 GitHub Secrets. The `.aab` is signed with the upload key through the `r0adkll/sign-android-release` action. The `.apk` is signed by `.github/scripts/sign-apk-with-rotation.sh` with both the old key and the upload key (APK key rotation), so installs signed with either key can update without uninstalling.
 5. **GitHub Release**: Uses that specific tag name to automatically draft a GitHub Release containing both the signed `.apk` and signed `.aab`. It dynamically generates release notes based on the commits since the last tag.
 6. **Play Store Publication**: Pushes the newly signed `.aab` directly to your desired Google Play Console release track.
 
@@ -25,6 +25,7 @@ To successfully run this pipeline without any missing keys or Play Store errors,
 | `KEYSTORE_PASSWORD` | The password used to lock your entire Keystore file. |
 | `KEY_ALIAS` | The specific alias name given to your App Signing Key inside the keystore. |
 | `KEY_PASSWORD` | The password configured specifically for your key alias. |
+| `LEGACY_KEYSTORE_BASE64` | The Base64 encoded keystore that signed v1.2 and older (alias `androiddebugkey`, password `android`). The APK is signed with it and the upload key through key rotation, so those installs can update in place. |
 | `PLAY_STORE_CREDENTIALS` | The raw JSON payload of your Google Cloud Service Account that has explicitly been granted "Release Manager" permissions on your Google Play Console configuration. |
 
 ---
