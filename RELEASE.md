@@ -11,7 +11,7 @@ When you manually trigger the **Create Android Release (APK & AAB)** workflow fr
 3. **Build Step**: An unsigned `.apk` (useful for quick side-loading installs) and an unsigned Android App Bundle `.aab` (required by Play Store) are compiled.
 4. **App Signing**: Takes those unsigned builds and signs them with the keystores provided as base64 GitHub Secrets. The `.aab` is signed with the upload key through the `r0adkll/sign-android-release` action. The `.apk` is signed by `.github/scripts/sign-apk-with-rotation.sh` with both the old key and the upload key (APK key rotation), so installs signed with either key can update without uninstalling on Android 9 and newer. On Android 7 and 8 only installs of v1.2 and older can.
 5. **GitHub Release** (only when **Also publish the APK as a GitHub Release** is ticked): Uses that specific tag name to automatically draft a GitHub Release containing both the signed `.apk` and signed `.aab`. It dynamically generates release notes based on the commits since the last tag. Releases go to Play only by default; the `v1.4.10` GitHub Release must stay, because it is the APK that moves installs of v1.2 and older onto the new key (see *Forcing an Update*).
-6. **Play Store Publication**: Pushes the newly signed `.aab` directly to your desired Google Play Console release track.
+6. **Play Store Publication**: Pushes the newly signed `.aab` directly to your desired Google Play Console release track, with the chosen in-app update priority.
 
 ---
 
@@ -38,8 +38,9 @@ Follow these steps to ship a new version:
 3. On the right side of the screen, click the **Run workflow** dropdown button.
 4. Choose the specific **Version bump type** (e.g. `minor` if introducing a new feature, `patch` for a bugfix).
 5. Choose your target **Play Store Track** (Internal, Alpha, Beta, or Production).
-6. Leave **Also publish the APK as a GitHub Release** unticked unless an APK on GitHub is needed.
-7. Click **Run workflow**.
+6. Choose the **In-app update priority**, from `0` (default) to `5` (most urgent). Play keeps it with the release, and an app using the Play In-App Updates library reads it to decide how hard to push the update. The Play Console has no field for it, so it can only be set here.
+7. Leave **Also publish the APK as a GitHub Release** unticked unless an APK on GitHub is needed.
+8. Click **Run workflow**.
 
 The workflow typically takes 3-10 minutes. Once you see a completely green checkmark, your latest code is securely released!
 
