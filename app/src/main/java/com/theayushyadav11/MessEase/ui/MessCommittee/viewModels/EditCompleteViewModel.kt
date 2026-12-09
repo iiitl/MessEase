@@ -1,6 +1,5 @@
 package com.theayushyadav11.MessEase.ui.MessCommittee.viewModels
 
-import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,9 +9,7 @@ import com.theayushyadav11.MessEase.RoomDatabase.MenuDataBase.MenuDao
 import com.theayushyadav11.MessEase.utils.Constants.Companion.COMPARER
 import com.theayushyadav11.MessEase.utils.Constants.Companion.MENU_FOR_APPROVAL
 import com.theayushyadav11.MessEase.utils.Constants.Companion.databaseReference
-import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
-import com.theayushyadav11.MessEase.utils.Constants.Companion.menuFileName
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -28,35 +25,25 @@ class EditCompleteViewModel(private val dao: MenuDao) : ViewModel() {
             }
         }
     }
-    fun sendToApprove(uri: Uri,note:String,menu:Menu,onSuccess:(String)->Unit,onFailure:(Exception)->Unit){
-       fireBase.uploadFile(uri,"ApprovePdf/$menuFileName${databaseReference.push().key}",
-           onSuccess={ url->
-              val key=  databaseReference.push().key.toString()
-               val aprmenu= AprMenu(
-                   key,
-                   note,
-                   url,
-                   Date(),
-                   menu,
-                   getCurrentTimeAndDate(),
-                   getComp(menu)
-
-               )
-               firestoreReference.collection(MENU_FOR_APPROVAL).document(key).set(aprmenu).addOnCompleteListener{
-                   if(it.isSuccessful)
-                   {
-                          onSuccess(url)
-                   }
-                   else
-                   {
-                          onFailure(it.exception!!)
-                   }
-               }
-           },
-           onFailure = {
-               onFailure(it)
-           }
-           )
+    // The menu goes to Firestore only: the PDF is built on the approver's phone when it is
+    // needed, so nothing depends on Firebase Storage.
+    fun sendToApprove(note: String, menu: Menu, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        val key = databaseReference.push().key.toString()
+        val aprMenu = AprMenu(
+            key = key,
+            note = note,
+            date = Date(),
+            menu = menu,
+            displayDate = getCurrentTimeAndDate(),
+            comp = getComp(menu)
+        )
+        firestoreReference.collection(MENU_FOR_APPROVAL).document(key).set(aprMenu).addOnCompleteListener {
+            if (it.isSuccessful) {
+                onSuccess()
+            } else {
+                onFailure(it.exception ?: Exception("Could not send the menu for approval"))
+            }
+        }
     }
     fun ifSameExists(comp:String,onResult: (Boolean) -> Unit,onError: (String) -> Unit)
     {

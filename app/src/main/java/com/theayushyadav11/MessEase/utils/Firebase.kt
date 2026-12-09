@@ -73,7 +73,13 @@ class FireBase {
     }
 
     fun deletefile(url: String, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
-        val storageRef = FirebaseStorage.getInstance().getReferenceFromUrl(url)
+        val storageRef = try {
+            FirebaseStorage.getInstance().getReferenceFromUrl(url)
+        } catch (e: IllegalArgumentException) {
+            // Not a Firebase Storage link (for example an empty one): there is nothing to delete.
+            onFailure(e)
+            return
+        }
 
         storageRef.delete().addOnSuccessListener {
             onSuccess()

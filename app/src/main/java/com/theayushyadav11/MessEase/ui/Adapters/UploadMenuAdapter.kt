@@ -20,6 +20,7 @@ import com.theayushyadav11.MessEase.utils.Constants.Companion.ALL_USERS
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.MailSender
+import com.theayushyadav11.MessEase.utils.MenuPdf
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -112,25 +113,14 @@ class UploadMenuAdapter(
         }
         firestoreReference.collection("MenuForApproval").document(aprMenu.key).delete()
             .addOnCompleteListener {
-                if (it.isSuccessful) {
-                    if (y) {
-                        fireBase.deletefile(aprMenu.url,
-                            onSuccess = {
-                                mess.pbDismiss()
-                                mess.toast("Menu deleted successfully")
-                            },
-                            onFailure = {
-                                mess.pbDismiss()
-                                mess.toast("Failed to delete menu")
-                            })
-
-                    }
-
-                } else {
-                    if (y) {
-                        mess.pbDismiss()
-                        mess.toast("Failed to delete menu")
-                    }
+                if (y) {
+                    mess.pbDismiss()
+                    mess.toast(if (it.isSuccessful) "Menu deleted successfully" else "Failed to delete menu")
+                }
+                // Menus sent by older app versions also have a PDF in Firebase Storage. Remove it
+                // if Storage allows; the menu itself is already gone, so a failure here is fine.
+                if (it.isSuccessful && aprMenu.url.isNotBlank()) {
+                    fireBase.deletefile(aprMenu.url, onSuccess = {}, onFailure = {})
                 }
             }
     }
@@ -139,31 +129,33 @@ class UploadMenuAdapter(
         mess.addPb("Uploading menu...")
         firestoreReference.collection("MainMenu").document("menu").set(aprMenu.menu)
             .addOnCompleteListener {
-                if (it.isSuccessful) {
-                    deleteUrlandUploadNewUrl(aprMenu, onSuccess = {
-                        mess.pbDismiss()
-                        mess.toast("Menu uploaded successfully")
-                        sendMail(aprMenu.url)
-                     val pn= PushNotifications(context, ALL_USERS)
-                     pn.sendNotificationToAllUsers("New Mess Menu has been updated", "Go and take a look at the new menu.")
-
-                    }, onFailure = {
-                        mess.pbDismiss()
-                        mess.toast("Failed to upload menu")
-                    })
-                } else {
+                if (!it.isSuccessful) {
                     mess.pbDismiss()
                     mess.toast("Failed to upload menu")
+                    return@addOnCompleteListener
                 }
+                firestoreReference.collection("MenuForApproval").document(aprMenu.key).delete()
+                // Menus sent by older app versions also have a PDF in Firebase Storage.
+                if (aprMenu.url.isNotBlank()) {
+                    fireBase.deletefile(aprMenu.url, onSuccess = {}, onFailure = {})
+                }
+                mess.pbDismiss()
+                mess.toast("Menu uploaded successfully")
+                sendMail(aprMenu.menu)
+                val pn = PushNotifications(context, ALL_USERS)
+                pn.sendNotificationToAllUsers("New Mess Menu has been updated", "Go and take a look at the new menu.")
             }
-
     }
 
-    fun sendMail(url: String) {
+    private fun sendMail(menu: Menu) {
+        val pdf = try {
+            MenuPdf.render(context, menu)
+        } catch (e: Exception) {
+            mess.log("Could not build the menu PDF: ${e.message}")
+            return
+        }
         fireBase.getSenderDeatails { email, password, toEmail ->
-            val mailSender = MailSender(email,password)
-
-            mailSender.sendEmailWithAttachment(
+            MailSender(email, password).sendEmailWithAttachment(
                 toEmail,
                 "Updated Mess Menu",
                 "Greetings everyone,\n" +
@@ -171,42 +163,10 @@ class UploadMenuAdapter(
                         "For your reference the new menu is attached below.\n" +
                         "Mess Committee\n" +
                         "IIIT Lucknow",
-                url
-
+                pdf,
+                "MessMenu.pdf"
             )
         }
-    }
-
-    private fun deleteUrlandUploadNewUrl(
-        aprMenu: AprMenu,
-        onSuccess: () -> Unit,
-        onFailure: () -> Unit
-    ) {
-        firestoreReference.collection("MainMenu").document("url").get()
-            .addOnSuccessListener { value ->
-
-                val url2 = value?.getString("url")
-                if (url2 != null) {
-                    fireBase.deletefile(url2,
-                        onSuccess = {
-                            firestoreReference.collection("MainMenu").document("url")
-                                .set(hashMapOf("url" to aprMenu.url)).addOnCompleteListener {
-                                    firestoreReference.collection("MenuForApproval")
-                                        .document(aprMenu.key).delete()
-
-
-                                    onSuccess()
-                                }
-                        },
-                        onFailure = {
-                            onFailure()
-                        })
-                }
-            }.addOnFailureListener { error ->
-                onFailure()
-            }
-
-
     }
 
     inner class UploadMenuViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {

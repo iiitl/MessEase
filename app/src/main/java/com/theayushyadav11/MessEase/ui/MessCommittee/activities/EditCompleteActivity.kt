@@ -100,7 +100,7 @@ class EditCompleteActivity : AppCompatActivity() {
                     mess.addPb("Sending...")
                     mess.showInputDialog("Add Note...",
                         onOkClicked = { note ->
-                            viewModel.sendToApprove(uri, note, editedMenu,
+                            viewModel.sendToApprove(note, editedMenu,
                                 onSuccess = {
                                     mess.toast("Sent for Approval")
                                     mess.pbDismiss()
@@ -108,7 +108,7 @@ class EditCompleteActivity : AppCompatActivity() {
                                     finish()
                                 },
                                 onFailure = {
-                                    mess.toast(it.message!!)
+                                    mess.toast(it.message ?: "Could not send the menu for approval")
                                     mess.pbDismiss()
                                 }
                             )
