@@ -15,8 +15,8 @@ android {
         applicationId = "com.theayushyadav11.MessEase"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.4.9"
+        versionCode = 20
+        versionName = "1.4.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resConfigs("en")
         vectorDrawables.useSupportLibrary = true
