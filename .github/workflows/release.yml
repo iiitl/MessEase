@@ -75,17 +75,10 @@ jobs:
           
           echo "NEW_VERSION=$NEW_VERSION_NAME" >> $GITHUB_ENV
           
-          # Replace versions in build.gradle.kts
+          # Replace versions in build.gradle.kts. They are committed and tagged once the
+          # build is signed, so a failed run leaves no version behind.
           sed -i "s/versionName\s*=\s*\".*\"/versionName = \"$NEW_VERSION_NAME\"/g" $GRADLE_FILE
           sed -i "s/versionCode\s*=\s*[0-9]\+/versionCode = $NEW_VERSION_CODE/g" $GRADLE_FILE
-          
-          # Commit the changes
-          git add $GRADLE_FILE
-          git commit -m "chore(release): bump version to v$NEW_VERSION_NAME"
-          git tag "v$NEW_VERSION_NAME"
-          # Push the commit to the current branch, then push the tags
-          git push origin HEAD:${{ github.ref_name }}
-          git push origin --tags
 
       - name: Setup Java Jdk
         uses: actions/setup-java@v3
@@ -117,7 +110,8 @@ jobs:
           ./gradlew assembleRelease bundleRelease
 
       # Signed with the old key and the upload key (key rotation), so that installs of v1.2 and
-      # older as well as v1.4.x can update in place. See .github/scripts/sign-apk-with-rotation.sh.
+      # older as well as v1.4.x can update in place on Android 9 and newer. On Android 7 and 8
+      # only v1.2 installs can. See .github/scripts/sign-apk-with-rotation.sh.
       - name: Sign APK
         id: sign_apk
         env:
@@ -146,6 +140,16 @@ jobs:
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Commit and Tag Version
+        run: |
+          set -e
+          git add app/build.gradle.kts
+          git commit -m "chore(release): bump version to v$NEW_VERSION"
+          git tag "v$NEW_VERSION"
+          # Push the commit to the current branch, then push the tags
+          git push origin HEAD:${{ github.ref_name }}
+          git push origin --tags
 
       - name: Extract Release Notes
         id: changelog

@@ -7,9 +7,9 @@ This project uses an automated GitHub Actions workflow (`.github/workflows/relea
 When you manually trigger the **Create Android Release (APK & AAB)** workflow from the GitHub `Actions` tab, it completes the following sequence of operations:
 
 1. **Auto-Versioning**: Parses `app/build.gradle.kts` and dynamically bumps the `versionName` (Patch, Minor, or Major based on your input), whilst incrementing the `versionCode` by 1.
-2. **Commit and Tag**: The modified gradle files are committed via a `github-actions[bot]` user and tagged with the new release version.
+2. **Commit and Tag**: Once the builds are signed (step 4), the modified gradle files are committed via a `github-actions[bot]` user and tagged with the new release version, so a failed build or signing leaves no version behind.
 3. **Build Step**: An unsigned `.apk` (useful for quick side-loading installs) and an unsigned Android App Bundle `.aab` (required by Play Store) are compiled.
-4. **App Signing**: Takes those unsigned builds and signs them with the keystores provided as base64 GitHub Secrets. The `.aab` is signed with the upload key through the `r0adkll/sign-android-release` action. The `.apk` is signed by `.github/scripts/sign-apk-with-rotation.sh` with both the old key and the upload key (APK key rotation), so installs signed with either key can update without uninstalling.
+4. **App Signing**: Takes those unsigned builds and signs them with the keystores provided as base64 GitHub Secrets. The `.aab` is signed with the upload key through the `r0adkll/sign-android-release` action. The `.apk` is signed by `.github/scripts/sign-apk-with-rotation.sh` with both the old key and the upload key (APK key rotation), so installs signed with either key can update without uninstalling on Android 9 and newer. On Android 7 and 8 only installs of v1.2 and older can.
 5. **GitHub Release**: Uses that specific tag name to automatically draft a GitHub Release containing both the signed `.apk` and signed `.aab`. It dynamically generates release notes based on the commits since the last tag.
 6. **Play Store Publication**: Pushes the newly signed `.aab` directly to your desired Google Play Console release track.
 
