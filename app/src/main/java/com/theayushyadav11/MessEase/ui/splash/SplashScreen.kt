@@ -5,9 +5,14 @@ import android.os.Bundle
 import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
 import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.ui.more.ErrorActivity
@@ -20,7 +25,9 @@ import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Constants.Companion.isVersionGreater
 import com.theayushyadav11.MessEase.utils.MenuSync
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.PlayUpdates
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +35,21 @@ import kotlinx.coroutines.withContext
 class SplashScreen : AppCompatActivity() {
 
     private lateinit var mess: Mess
+    private val appUpdateManager by lazy { AppUpdateManagerFactory.create(this) }
+    private var playUpdateShown = false
+
+    // Play's full-screen update for a required release (see PlayUpdates).
+    private val playUpdateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            playUpdateShown = false
+            if (result.resultCode == RESULT_CANCELED) {
+                // The user backed out of a required update: don't open the app without it.
+                finishAffinity()
+            } else {
+                // Installed (Play restarts the app), or Play couldn't update: don't lock people out.
+                continueLaunch()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         initialise()
@@ -39,23 +61,49 @@ class SplashScreen : AppCompatActivity() {
         val imageView = findViewById<ImageView>(R.id.imageViewLogo)
         val fadeAnimation = AnimationUtils.loadAnimation(this, R.anim.fade_out)
         imageView.startAnimation(fadeAnimation)
+        if (savedInstanceState?.getBoolean(PLAY_UPDATE_SHOWN) == true) {
+            // Recreated while Play's update screen was open: its result decides what comes next.
+            playUpdateShown = true
+            return
+        }
         lifecycleScope.launch {
             checkIfPresent {
                 if (it)
                     runScripts()
             }
+            val playUpdate = async { PlayUpdates.requiredUpdate(appUpdateManager) }
             delay(1500)
-            if (isFirstTime()) {
-                getUpdate {
-                    setMainMenu {
-                        navigate()
-                    }
-                }
-
-            } else getUpdate {navigate()}
-
+            val required = playUpdate.await()
+            if (required == null || !startPlayUpdate(required)) continueLaunch()
         }
 
+    }
+
+    private fun continueLaunch() {
+        if (isFirstTime()) {
+            getUpdate {
+                setMainMenu {
+                    navigate()
+                }
+            }
+
+        } else getUpdate {navigate()}
+    }
+
+    private fun startPlayUpdate(info: AppUpdateInfo): Boolean {
+        playUpdateShown = try {
+            appUpdateManager.startUpdateFlowForResult(
+                info, playUpdateLauncher, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()
+            )
+        } catch (e: Exception) {
+            false
+        }
+        return playUpdateShown
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(PLAY_UPDATE_SHOWN, playUpdateShown)
     }
 
 
@@ -153,4 +201,7 @@ class SplashScreen : AppCompatActivity() {
             }
     }
 
+    private companion object {
+        const val PLAY_UPDATE_SHOWN = "playUpdateShown"
+    }
 }

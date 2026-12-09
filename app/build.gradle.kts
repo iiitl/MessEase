@@ -116,6 +116,9 @@ dependencies {
     // Razorpay Checkout
     implementation(libs.checkout)
 
+    // Play In-App Updates
+    implementation(libs.app.update.ktx)
+
     // Others
     implementation(libs.play.services.auth)
     implementation(libs.pinview)
