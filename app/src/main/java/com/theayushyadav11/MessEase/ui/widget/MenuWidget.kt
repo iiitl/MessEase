@@ -26,9 +26,10 @@ class MenuWidget : AppWidgetProvider() {
             views.setRemoteAdapter(R.id.menuListView, intent)
             views.setEmptyView(R.id.menuListView, android.R.id.empty)
 
-            // Open through the splash screen, which runs the update checks.
+            // Open through the splash screen, which runs the update checks. Don't clear the
+            // task: a tap shouldn't throw away a screen the user left open.
             val openIntent = Intent(context, SplashScreen::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             val pendingIntent = PendingIntent.getActivity(
                 context, 0, openIntent, PendingIntent.FLAG_IMMUTABLE
