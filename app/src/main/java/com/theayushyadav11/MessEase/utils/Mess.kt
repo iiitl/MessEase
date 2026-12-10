@@ -529,9 +529,9 @@ class Mess(context: Context) {
      * @param onResult-> A callback that returns two strings: version and URL.
      */
     fun getUpdates(onResult: (String, String) -> Unit) {
-        val s = get(context.getString(R.string.update))
-        val a = s.split("#")
-        onResult(a[0], a[1])
+        // Empty until the splash first reads Update/update; an empty version opens ErrorActivity.
+        val a = get(context.getString(R.string.update)).split("#")
+        onResult(a[0], a.getOrElse(1) { "" })
     }
 
     /**

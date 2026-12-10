@@ -114,24 +114,17 @@ class SplashScreen : AppCompatActivity() {
     }
 
     private fun getUpdate(onResult: () -> Unit) {
-        firestoreReference.collection("Update").document("update")
-            .addSnapshotListener { value, error ->
-                if (error != null) {
-                    mess.setUpdate("", "")
-                    onResult()
-                    return@addSnapshotListener
+        // Read it once. A listener would run onResult again in every open app whenever the
+        // document changes, and send people to another screen in the middle of using the app.
+        firestoreReference.collection("Update").document("update").get()
+            .addOnCompleteListener { task ->
+                // If it can't be read (offline with nothing cached), keep the values saved last time.
+                if (task.isSuccessful) {
+                    val update = task.result
+                    // Only `version` is needed; `url` is read by versions before 1.4.10.
+                    mess.setUpdate(update?.getString("version") ?: "", update?.getString("url") ?: "")
                 }
-                val version = value?.getString("version")
-                val url = value?.getString("url")
-                if (version != null && url != null) {
-                    mess.setUpdate(version, url)
-                    onResult()
-                } else {
-
-                    mess.setUpdate("", "")
-                    onResult()
-                }
-
+                onResult()
             }
 
     }

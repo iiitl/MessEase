@@ -8,8 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import android.widget.RemoteViews
-import com.theayushyadav11.MessEase.MainActivity
 import com.theayushyadav11.MessEase.R
+import com.theayushyadav11.MessEase.ui.splash.SplashScreen
 import com.theayushyadav11.MessEase.utils.MenuSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,9 +26,13 @@ class MenuWidget : AppWidgetProvider() {
             views.setRemoteAdapter(R.id.menuListView, intent)
             views.setEmptyView(R.id.menuListView, android.R.id.empty)
 
-            val mainIntent = Intent(context, MainActivity::class.java)
+            // Open through the splash screen, which runs the update checks. Don't clear the
+            // task: a tap shouldn't throw away a screen the user left open.
+            val openIntent = Intent(context, SplashScreen::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
             val pendingIntent = PendingIntent.getActivity(
-                context, 0, mainIntent, PendingIntent.FLAG_IMMUTABLE
+                context, 0, openIntent, PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widgetContainer, pendingIntent)
 
