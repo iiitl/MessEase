@@ -2,7 +2,7 @@
 ## **Contributing**
 For contribution guidelines, see [Contributors.md](https://github.com/iiitl/MessEase/blob/master/Contributors.md).
 
-For information on how app releases are built and deployed via GitHub Actions, please see [RELEASE.md](RELEASE.md).
+For how releases are built and published to Google Play with GitHub Actions, the Play Console setup, the signing keys, and how installed apps get updated, see [RELEASE.md](RELEASE.md).
 
 ![logo](https://github.com/user-attachments/assets/02c34e6a-2e85-4745-82b8-715d2fdda3df)
 
