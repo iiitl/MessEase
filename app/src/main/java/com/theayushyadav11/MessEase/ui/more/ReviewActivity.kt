@@ -63,8 +63,12 @@ class ReviewActivity : AppCompatActivity() {
             foodtype.observe(this, Observer { selectedType ->
                 if (selectedDay != null && foodtype.value != null) {
                     vm.getMainMenu(this) { menuData ->
+                        if (day.value != selectedDay || foodtype.value != selectedType) {
+                            return@getMainMenu
+                        }
                         val dayIndex = selectedDay + 1
-                        val food = menuData.menu[dayIndex].particulars[selectedType].food
+                        val food = menuData.menu.getOrNull(dayIndex)
+                            ?.particulars?.getOrNull(selectedType)?.food.orEmpty()
                         binding.food.text = food
                     }
                 }

@@ -1,6 +1,5 @@
 [versions]
 agp = "8.6.1"
-androidMail = "1.6.7"
 anychartAndroid = "1.1.5"
 bom = "2.0.0-rc-1"
 checkout = "1.6.40"
@@ -47,8 +46,6 @@ roomRuntime = "2.6.1"
 media3Exoplayer = "1.4.1"
 
 [libraries]
-android-activation = { module = "com.sun.mail:android-activation", version.ref = "androidMail" }
-android-mail = { module = "com.sun.mail:android-mail", version.ref = "androidMail" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-fragment-ktx-v160 = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtxVersion" }
 androidx-navigation-fragment-ktx-v270 = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigationFragmentKtxVersion" }

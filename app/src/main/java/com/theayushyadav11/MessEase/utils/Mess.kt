@@ -394,10 +394,12 @@ class Mess(context: Context) {
      * @param onResult-> A callback invoked with the retrieved list.
      */
     fun getLists(listName: String, onResult: (List<String>) -> Unit) {
-        firestoreReference.collection("Lists").document("lists").get().addOnSuccessListener {
-            val list = it.get(listName) as? List<String> ?: emptyList()
-            onResult(list)
-        }
+        firestoreReference.collection("Lists").document("lists").get()
+            .addOnSuccessListener {
+                val list = it.get(listName) as? List<String> ?: emptyList()
+                onResult(list)
+            }
+            .addOnFailureListener { onResult(emptyList()) }
     }
 
     /**
@@ -407,12 +409,7 @@ class Mess(context: Context) {
      * @param onResult-> A callback that returns `true` if valid, otherwise `false`.
      */
     private fun cont(email: String, onResult: (Boolean) -> Unit) {
-        getLists("allows") {
-            if (it.contains(email)) {
-                onResult(true)
-            }
-            onResult(false)
-        }
+        getLists("allows") { onResult(it.contains(email)) }
     }
 
     /**
@@ -466,6 +463,7 @@ class Mess(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            onResult(false)
         }
     }
 
@@ -553,7 +551,7 @@ class Mess(context: Context) {
     @OptIn(DelicateCoroutinesApi::class)
     fun getMainMenu(onResult: (Menu) -> Unit) {
         GlobalScope.launch(Dispatchers.IO) {
-            val menu = MenuDatabase.getDatabase(context).menuDao().getMenu()
+            val menu = MenuDatabase.getDatabase(context).menuDao().getMenu() ?: Menu()
             withContext(Dispatchers.Main) {
                 onResult(menu)
             }

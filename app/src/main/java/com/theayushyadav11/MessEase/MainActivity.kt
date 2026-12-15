@@ -148,10 +148,12 @@ class MainActivity : AppCompatActivity() {
         analytics = FirebaseAnalytics.getInstance(this)
         alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
 
-        registerReceiver(
+        // ContextCompat, because the flags overload of registerReceiver needs Android 8.0.
+        ContextCompat.registerReceiver(
+            this,
             onDownloadComplete,
             IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            RECEIVER_NOT_EXPORTED
+            ContextCompat.RECEIVER_NOT_EXPORTED
         )
     }
 
@@ -268,7 +270,7 @@ class MainActivity : AppCompatActivity() {
             val menu = withContext(Dispatchers.IO) {
                 try {
                     MenuDatabase.getDatabase(this@MainActivity).menuDao().getMenu()
-                        .takeIf { it.menu.isNotEmpty() }
+                        ?.takeIf { it.menu.isNotEmpty() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

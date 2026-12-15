@@ -161,30 +161,6 @@ class FireBase {
             }
     }
 
-    fun getSenderDeatails(onResult: (String, String, String) -> Unit) {
-        firestoreReference.collection("Sender").document("sender").get().addOnSuccessListener {
-            val toEmail = it.getString("toEmail")
-            val email = it.getString("email")
-            val password = it.getString("password")
-            if (toEmail != null && email != null && password != null) {
-                onResult(email, password, toEmail)
-            } else {
-                onResult(
-                    "theayushyadav11@gmail.com",
-                    "hagd snwa yvpn vwwf",
-                    "theayushyadav11b@gmail.com"
-                )
-            }
-
-        }
-            .addOnFailureListener {
-                onResult(
-                    "theayushyadav11@gmail.com",
-                    "hagd snwa yvpn vwwf",
-                    "theayushyadav11b@gmail.com"
-                )
-            }
-    }
     fun runScripts(user: User) {
         addMenu(user)
     }

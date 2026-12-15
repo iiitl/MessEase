@@ -16,6 +16,7 @@ import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.canNavigate
 
 class PollAdapter(
     private val polls: List<Poll>, val context: Context
@@ -95,8 +96,13 @@ class PollAdapter(
             itemView.findViewById<TextView>(R.id.time).text = poll.time
             itemView.findViewById<TextView>(R.id.tvname).text = poll.creater.name
             itemView.findViewById<LinearLayout>(R.id.vv).setOnClickListener{
-                mess.sendPollId(poll.id)
-                itemView.findNavController().navigate(R.id.action_mcMainPage_to_viewVotesFragment)
+                val navController = itemView.findNavController()
+                val action = R.id.action_mcMainPage_to_viewVotesFragment
+                // A rejected tap must not replace the id of the poll being shown.
+                if (navController.canNavigate(action)) {
+                    mess.sendPollId(poll.id)
+                    navController.navigate(action)
+                }
             }
 
             itemView.findViewById<ImageView>(R.id.dIcon)

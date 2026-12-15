@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.databinding.FragmentSignUpBinding
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.navigateIfCurrent
 
 
 class SignUpFragment : Fragment() {
@@ -106,7 +107,7 @@ class SignUpFragment : Fragment() {
                         mess.pbDismiss()
                         mess.toast("Verification email sent to ${user.email}")
                         auth.signOut()
-                        findNavController().navigate(R.id.action_signUpFragment_to_loginFragment)
+                        navigateIfCurrent(R.id.action_signUpFragment_to_loginFragment)
                     } else {
                         mess.pbDismiss()
                         auth.signOut()

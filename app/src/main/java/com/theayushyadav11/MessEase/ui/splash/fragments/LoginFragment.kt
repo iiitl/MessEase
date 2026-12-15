@@ -10,7 +10,6 @@ import android.widget.ImageView
 import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -26,6 +25,7 @@ import com.theayushyadav11.MessEase.ui.splash.ViewModels.LoginViewModel
 import com.theayushyadav11.MessEase.utils.Constants.Companion.auth
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.navigateIfCurrent
 
 class LoginFragment : Fragment() {
     private lateinit var binding: FragmentLoginBinding
@@ -170,7 +170,7 @@ class LoginFragment : Fragment() {
     }
 
     private fun signUp() {
-        findNavController().navigate(R.id.action_loginFragment_to_signUpFragment)
+        navigateIfCurrent(R.id.action_loginFragment_to_signUpFragment)
     }
 
     private fun loginUser(email: String, password: String) {
@@ -216,7 +216,10 @@ class LoginFragment : Fragment() {
     }
 
     private fun navigate() {
-        viewModel.isPresent { isPresent ->
+        viewModel.isPresent(onFailure = {
+            mess.pbDismiss()
+            mess.toast("Couldn't load your profile. Check your connection and try again.")
+        }) { isPresent ->
             if (isPresent) {
                 mess.log("User is present")
                 fireBase.getUser(auth.currentUser?.uid.toString(),
@@ -225,7 +228,9 @@ class LoginFragment : Fragment() {
                         mess.setUser(user)
                         mess.log("User set in mess = ${mess.getUser()}")
                         mess.pbDismiss()
-                        if (isAdded) {
+                        // A second sign-in result can arrive after the first one has
+                        // already opened MainActivity.
+                        if (isAdded && !requireActivity().isFinishing) {
                             mess.toast("Authentication Successful.")
                             startActivity(Intent(requireContext(), MainActivity::class.java))
                             requireActivity().finish()
@@ -233,13 +238,17 @@ class LoginFragment : Fragment() {
 
                     },
                     onFailure = {
+                        mess.pbDismiss()
                         mess.toast(it.message.toString())
                         mess.setUser(User())
                     })
             } else {
                 mess.pbDismiss()
-                mess.toast("Please complete your profile")
-                findNavController().navigate(R.id.action_loginFragment_to_detailsFragment)
+                // This result can arrive after the user has left the login screen (a second
+                // tap on Login, or Sign up opened while waiting), so navigate only from it.
+                if (navigateIfCurrent(R.id.action_loginFragment_to_detailsFragment)) {
+                    mess.toast("Please complete your profile")
+                }
 
             }
         }

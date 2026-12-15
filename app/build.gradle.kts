@@ -124,8 +124,6 @@ dependencies {
     implementation(libs.pinview)
 
     implementation(libs.commons.io)
-    implementation(libs.android.mail)
-    implementation(libs.android.activation)
     implementation(libs.google.auth.library.oauth2.http)
 
     // ExoPlayer
