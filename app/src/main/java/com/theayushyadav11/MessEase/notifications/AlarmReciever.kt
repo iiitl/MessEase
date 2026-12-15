@@ -43,7 +43,7 @@ class AlarmReceiver : BroadcastReceiver() {
     private suspend fun showNotification(context: Context, index: Int, mess: Mess) {
         try {
             val database = MenuDatabase.getDatabase(context).menuDao()
-            val menu = database.getMenu()
+            val menu = database.getMenu() ?: return // No menu saved yet.
             val day = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
             val mealType = menu.menu[day].particulars[index].type

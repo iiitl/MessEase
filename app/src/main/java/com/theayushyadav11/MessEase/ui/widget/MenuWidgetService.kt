@@ -30,7 +30,7 @@ class MenuRemoteViewsFactory(private val context: Context) : RemoteViewsService.
         runBlocking {
             val menuDao = MenuDatabase.getDatabase(context).menuDao()
             // Empty until the app has saved a menu, e.g. a widget placed before the first sync.
-            particulars = runCatching { menuDao.getMenu().menu[day].particulars }
+            particulars = runCatching { menuDao.getMenu()?.menu?.getOrNull(day)?.particulars.orEmpty() }
                 .getOrDefault(emptyList())
         }
     }

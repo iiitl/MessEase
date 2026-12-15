@@ -551,7 +551,7 @@ class Mess(context: Context) {
     @OptIn(DelicateCoroutinesApi::class)
     fun getMainMenu(onResult: (Menu) -> Unit) {
         GlobalScope.launch(Dispatchers.IO) {
-            val menu = MenuDatabase.getDatabase(context).menuDao().getMenu()
+            val menu = MenuDatabase.getDatabase(context).menuDao().getMenu() ?: Menu()
             withContext(Dispatchers.Main) {
                 onResult(menu)
             }

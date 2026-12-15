@@ -66,7 +66,7 @@ class McMainPage : Fragment() {
         binding.editMenu.setOnClickListener {
             val db=MenuDatabase.getDatabase(requireContext()).menuDao()
             GlobalScope.launch {
-                val currentMenu=db.getMenu()
+                val currentMenu=db.getMenu() ?: return@launch
                 val menuTo= Menu(id=3, menu = currentMenu.menu, creator = currentMenu.creator)
                 db.addMenu(menuTo)
             }

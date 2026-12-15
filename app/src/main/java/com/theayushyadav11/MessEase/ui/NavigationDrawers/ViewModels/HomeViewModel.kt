@@ -87,7 +87,8 @@ class HomeViewModel(val menuDao: MenuDao) : ViewModel() {
     fun getDayParticulars(context: Context, day: Int, onSuccess: (List<Particulars>) -> Unit) {
 
         Mess(context).getMainMenu {
-            val list = it.menu[day].particulars
+            // Empty until the first menu has been saved.
+            val list = it.menu.getOrNull(day)?.particulars.orEmpty()
             onSuccess(list)
         }
 //        viewModelScope.launch {

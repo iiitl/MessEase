@@ -11,8 +11,9 @@ interface MenuDao {
     @Upsert
     suspend fun addMenu(menu: Menu)
 
+    /** Null until a menu has been saved, e.g. right after install when the first sync failed. */
     @Query("SELECT *FROM menu Where id =0")
-    suspend fun getMenu(): Menu
+    suspend fun getMenu(): Menu?
 
     @Query("SELECT *FROM menu Where id =1")
     suspend fun getEditedMenu(): Menu

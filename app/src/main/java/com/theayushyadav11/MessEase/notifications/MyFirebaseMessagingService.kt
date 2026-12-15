@@ -13,7 +13,6 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -33,15 +32,12 @@ class MyFirebaseMessagingService: FirebaseMessagingService() {
     private fun sendRegistrationToServer(token: String) {
         firestoreReference.collection("Users").document(auth.currentUser?.uid.toString()).update("token",token)
     }
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
                 remoteMessage.notification?.let {
             showNotification(it.title ?: "New Notification", it.body ?: "You have a new notification")
         }
     }
-
-    @RequiresApi(Build.VERSION_CODES.O)
 
     private fun showNotification(t: String, message: String) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -58,14 +54,17 @@ class MyFirebaseMessagingService: FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val channel = NotificationChannel(
-            "Push Notifications",
-            "push_notifications",
-            NotificationManager.IMPORTANCE_HIGH
-        )
+        // Channels exist only from Android 8.0; older versions crash on NotificationChannel.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "Push Notifications",
+                "push_notifications",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            notificationManager.createNotificationChannel(channel)
+        }
         val largeIcon = BitmapFactory.decodeResource(this.resources, R.drawable.logo)
 
-        notificationManager.createNotificationChannel(channel)
         val builder = NotificationCompat.Builder(this, "Push Notifications")
             .setSmallIcon(R.drawable.logo)
             .setContentTitle(title)
