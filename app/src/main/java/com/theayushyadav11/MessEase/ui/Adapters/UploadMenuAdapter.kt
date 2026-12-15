@@ -19,8 +19,6 @@ import com.theayushyadav11.MessEase.ui.MessCommittee.activities.EditMenuActivity
 import com.theayushyadav11.MessEase.utils.Constants.Companion.ALL_USERS
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
-import com.theayushyadav11.MessEase.utils.MailSender
-import com.theayushyadav11.MessEase.utils.MenuPdf
 import com.theayushyadav11.MessEase.utils.Mess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -141,32 +139,9 @@ class UploadMenuAdapter(
                 }
                 mess.pbDismiss()
                 mess.toast("Menu uploaded successfully")
-                sendMail(aprMenu.menu)
                 val pn = PushNotifications(context, ALL_USERS)
                 pn.sendNotificationToAllUsers("New Mess Menu has been updated", "Go and take a look at the new menu.")
             }
-    }
-
-    private fun sendMail(menu: Menu) {
-        val pdf = try {
-            MenuPdf.render(context, menu)
-        } catch (e: Exception) {
-            mess.log("Could not build the menu PDF: ${e.message}")
-            return
-        }
-        fireBase.getSenderDeatails { email, password, toEmail ->
-            MailSender(email, password).sendEmailWithAttachment(
-                toEmail,
-                "Updated Mess Menu",
-                "Greetings everyone,\n" +
-                        "We are introducing the new mess menu of this month and hope y'all will enjoy it\n" +
-                        "For your reference the new menu is attached below.\n" +
-                        "Mess Committee\n" +
-                        "IIIT Lucknow",
-                pdf,
-                "MessMenu.pdf"
-            )
-        }
     }
 
     inner class UploadMenuViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
