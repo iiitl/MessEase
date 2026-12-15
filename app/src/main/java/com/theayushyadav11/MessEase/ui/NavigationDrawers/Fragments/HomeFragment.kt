@@ -56,6 +56,7 @@ import java.util.Locale
 class HomeFragment : Fragment(), DateAdapter.Listeners {
     private lateinit var binding: FragmentHomeBinding
     private lateinit var mess: Mess
+    private var menuRequestId = 0
     private val homeViewModel: HomeViewModel by viewModels {
         val database = MenuDatabase.getDatabase(requireActivity())
         HomeViewModelFactory(database.menuDao())
@@ -259,9 +260,10 @@ class HomeFragment : Fragment(), DateAdapter.Listeners {
 
     private fun addFood() {
         homeViewModel.dayOfWeek.observe(requireActivity(), Observer { day ->
-
+            // Reads can finish out of order; an older one must not redraw over a newer one.
+            val requestId = ++menuRequestId
             homeViewModel.getDayParticulars(requireContext(), day) { particulars ->
-                if (isAdded) {
+                if (isAdded && requestId == menuRequestId) {
                     binding.menuAdder.removeAllViews()
                     if (particulars.isNotEmpty()) {
                         particulars.forEachIndexed { index, particular ->

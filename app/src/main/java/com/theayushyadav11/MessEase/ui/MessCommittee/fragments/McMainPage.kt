@@ -24,8 +24,10 @@ import com.theayushyadav11.MessEase.utils.Constants.Companion.DEVELOPER
 import com.theayushyadav11.MessEase.utils.Constants.Companion.MEMBER
 import com.theayushyadav11.MessEase.utils.Constants.Companion.SENIOR_MEMBER
 import com.theayushyadav11.MessEase.utils.Mess
-import kotlinx.coroutines.GlobalScope
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class McMainPage : Fragment() {
     private lateinit var binding: FragmentMcMainPageBinding
@@ -65,13 +67,19 @@ class McMainPage : Fragment() {
         }
         binding.editMenu.setOnClickListener {
             val db=MenuDatabase.getDatabase(requireContext()).menuDao()
-            GlobalScope.launch {
-                val currentMenu=db.getMenu() ?: return@launch
-                val menuTo= Menu(id=3, menu = currentMenu.menu, creator = currentMenu.creator)
-                db.addMenu(menuTo)
+            viewLifecycleOwner.lifecycleScope.launch {
+                // The editor works on a copy of the saved menu (id 3), so make it first.
+                val copied = withContext(Dispatchers.IO) {
+                    val currentMenu = db.getMenu() ?: return@withContext false
+                    db.addMenu(Menu(id = 3, menu = currentMenu.menu, creator = currentMenu.creator))
+                    true
+                }
+                if (copied) {
+                    startActivity(Intent(requireActivity(), EditMenuActivity::class.java))
+                } else {
+                    mess.toast("The menu hasn't loaded yet. Try again when you're online.")
+                }
             }
-
-            startActivity(Intent(requireActivity(), EditMenuActivity::class.java))
         }
         binding.uploadMenu.setOnClickListener {
            val user=mess.getUser()

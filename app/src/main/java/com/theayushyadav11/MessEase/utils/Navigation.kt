@@ -13,10 +13,16 @@ import androidx.navigation.fragment.findNavController
  * already moved to another screen.
  */
 fun NavController.navigateIfCurrent(@IdRes actionId: Int): Boolean {
-    if (currentDestination?.getAction(actionId) == null) return false
+    if (!canNavigate(actionId)) return false
+    val before = currentBackStackEntry
     navigate(actionId)
-    return true
+    // navigate() returns without moving once the fragment manager has saved its state.
+    return currentBackStackEntry !== before
 }
+
+/** Whether [actionId] starts from the current destination. */
+fun NavController.canNavigate(@IdRes actionId: Int): Boolean =
+    currentDestination?.getAction(actionId) != null
 
 /** [NavController.navigateIfCurrent] for a fragment, doing nothing once it is detached. */
 fun Fragment.navigateIfCurrent(@IdRes actionId: Int): Boolean =
