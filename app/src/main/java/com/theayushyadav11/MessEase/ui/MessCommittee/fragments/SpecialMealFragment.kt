@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.databinding.FragmentSpecialMealBinding
@@ -21,6 +20,7 @@ import com.theayushyadav11.MessEase.notifications.PushNotifications
 import com.theayushyadav11.MessEase.ui.more.payment.PaymentHistory
 import com.theayushyadav11.MessEase.utils.Constants.Companion.ALL_USERS
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.navigateIfCurrent
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,7 +80,7 @@ class SpecialMealFragment : Fragment() {
         }
         val historyIcon: ImageButton = toolbar.findViewById(R.id.history_icon)
         historyIcon.setOnClickListener {
-            findNavController().navigate(R.id.action_specialMealFragment_to_specialMealHistoryFragment)
+            navigateIfCurrent(R.id.action_specialMealFragment_to_specialMealHistoryFragment)
         }
     }
 

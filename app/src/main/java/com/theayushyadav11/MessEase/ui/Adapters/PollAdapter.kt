@@ -16,6 +16,7 @@ import com.theayushyadav11.MessEase.R
 import com.theayushyadav11.MessEase.utils.Constants.Companion.fireBase
 import com.theayushyadav11.MessEase.utils.Constants.Companion.firestoreReference
 import com.theayushyadav11.MessEase.utils.Mess
+import com.theayushyadav11.MessEase.utils.navigateIfCurrent
 
 class PollAdapter(
     private val polls: List<Poll>, val context: Context
@@ -96,7 +97,7 @@ class PollAdapter(
             itemView.findViewById<TextView>(R.id.tvname).text = poll.creater.name
             itemView.findViewById<LinearLayout>(R.id.vv).setOnClickListener{
                 mess.sendPollId(poll.id)
-                itemView.findNavController().navigate(R.id.action_mcMainPage_to_viewVotesFragment)
+                itemView.findNavController().navigateIfCurrent(R.id.action_mcMainPage_to_viewVotesFragment)
             }
 
             itemView.findViewById<ImageView>(R.id.dIcon)

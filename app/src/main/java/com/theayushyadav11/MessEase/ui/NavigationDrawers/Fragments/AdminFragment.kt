@@ -61,6 +61,7 @@ class AdminFragment : Fragment() {
 
     private fun setAdapter() {
         mess.getLists("${DESIGNATION}s") {
+            if (!isAdded) return@getLists
             val spinner = binding.spinnerAutoComplete
             val spinnerItems = it
             val adapter =

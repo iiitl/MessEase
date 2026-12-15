@@ -18,17 +18,18 @@ class LoginViewModel : ViewModel() {
     private val firestoreReference = Firebase.firestore
 
 
-    fun isPresent(onSuccess:(Boolean)->Unit){
+    /**
+     * Says whether the signed-in user already has a profile. A failed read goes to [onFailure],
+     * never to `onSuccess(false)`: that would send an existing user to the details screen, which
+     * overwrites their profile, designation and notification token included.
+     */
+    fun isPresent(onFailure: (Exception?) -> Unit, onSuccess: (Boolean) -> Unit) {
         firestoreReference.collection(USERS).document(auth.currentUser?.uid.toString()).get()
             .addOnCompleteListener {
                 if (it.isSuccessful) {
-                    if (it.result?.exists() == true) {
-                        onSuccess(true)
-                    } else {
-                        onSuccess(false)
-                    }
+                    onSuccess(it.result?.exists() == true)
                 } else {
-                    onSuccess(false)
+                    onFailure(it.exception)
                 }
             }
     }
